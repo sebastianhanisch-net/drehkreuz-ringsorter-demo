@@ -1,0 +1,7 @@
+{
+ "rsr_takt.py": "5499315e6cf9ad8cf43adaefc1d99d885b200b42f577c30d4c5935f0108b6d44",
+ "rsr_rng.py": "d69b2b2fd67c1234cc0d79249676a662a2189d02803eea7d2edfb04b7a505a3f",
+ "tests/ref_hub_sim.py": "e01c5beb851e953e5baf515876373afa046128536c4e08c7bcfe65d2ebc05262",
+ "tests/ref_v0_vorgaenger.py": "02bdcb90479c59998f47da78f1e328c5919af5498dc8fca2aab3607821ea6eaa",
+ "tests/ref_handbeispiel_p1.py": "1d91f8fbf1e550c04d99d71c43e16dad5237526fdd5ea5ed94e5c4367468724c"
+}
