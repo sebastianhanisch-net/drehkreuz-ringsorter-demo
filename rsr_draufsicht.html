@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draufsicht des Ringsorters</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1a1f26; --muted: #46505e; --card: #ffffff; --line: #b9c3d0;
+  --accent: #0b4fbf; --accent-fg: #ffffff; --focus: #b35900;
+}
+html.dunkel {
+  --bg: #0e1117; --fg: #e8edf3; --muted: #aeb8c6; --card: #171c24; --line: #3a4658;
+  --accent: #8ab8ff; --accent-fg: #0b1220; --focus: #ffb454;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; overflow-x: hidden; }
+.seite { width: 100%; padding: 2px 2px 6px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.steuerung { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 8px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select, input[type=range] { font: inherit; color: inherit; }
+button { min-height: 40px; min-width: 40px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.haupt { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; min-width: 110px; }
+.wahl { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--muted); }
+.wahl select { min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); padding: 2px 6px; }
+.zeitblock { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.zeitblock label { font-size: 0.875rem; color: var(--muted); }
+.zeitblock input[type=range] { flex: 1 1 140px; min-width: 0; width: 100%; accent-color: var(--accent); height: 28px; }
+.zeitanzeige { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.felder { display: grid; grid-template-columns: minmax(0, 620px); gap: 14px; }
+@media (min-width: 900px) { .felder.zwei { grid-template-columns: minmax(0, 620px) minmax(0, 620px); } }
+.feld { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 10px; min-width: 0; background: var(--card); }
+.feld h2 { font-size: 1rem; margin: 0 0 4px; }
+.zaehler { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px 8px; margin: 0; padding: 0; }
+.zaehler div { display: flex; flex-direction: column; border-left: 3px solid var(--line); padding: 0 6px; min-width: 0; }
+.zaehler b { font-size: 1.125rem; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.zaehler span { font-size: 0.8125rem; color: var(--muted); }
+.leinwand { display: block; width: 100%; height: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; }
+details { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: var(--card); }
+summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; font-size: 0.9375rem; }
+summary::before { content: "▸ "; margin-right: 4px; }
+details[open] summary::before { content: "▾ "; }
+.legende { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; }
+.legende li { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+.legende canvas { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 4px; }
+.farben { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.farben li { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.farben .chip { display: inline-block; min-width: 26px; padding: 0 5px; text-align: center; border-radius: 50%; border: 1px solid var(--line); font-weight: 600; font-size: 0.8125rem; }
+.klein { font-size: 0.8125rem; color: var(--muted); margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="seite">
+  <noscript><p>Die Draufsicht braucht JavaScript.</p></noscript>
+  <div class="steuerung" role="group" aria-label="Wiedergabe">
+    <div class="knoepfe">
+      <button type="button" id="b-anfang" aria-label="Neustart: zurück zum Anfang des Ausschnitts">Neustart</button>
+      <button type="button" id="b-zurueck" aria-label="Einen Tick zurück">&minus;1 Tick</button>
+      <button type="button" id="b-spiel" class="haupt">Abspielen</button>
+      <button type="button" id="b-vor" aria-label="Einen Tick vor">+1 Tick</button>
+    </div>
+    <label class="wahl">Tempo
+      <select id="tempo"><option value="2">2 Ticks/s</option><option value="5">5 Ticks/s</option><option value="10" selected>10 Ticks/s</option><option value="20">20 Ticks/s</option><option value="40">40 Ticks/s</option></select>
+    </label>
+    <label class="wahl">Hervorheben
+      <select id="hervor"><option value="-1">keine Rutsche</option></select>
+    </label>
+    <div class="zeitblock">
+      <label for="regler">Tick</label>
+      <input type="range" id="regler" min="0" max="300" step="1" value="0">
+      <span class="zeitanzeige" id="zeit-text" aria-hidden="true">Anfang</span>
+    </div>
+  </div>
+  <div class="felder" id="felder"></div>
+  <details id="legendenkasten">
+    <summary>Legende und was man sieht</summary>
+    <ul class="legende" id="legende"></ul>
+    <p class="klein">Farbe und Nummer eines Pakets sind seine Zielrutsche:</p>
+    <ul class="farben" id="farben"></ul>
+    <p class="klein">Der Ring dreht sich im Uhrzeigersinn um einen Platz je Tick. Außen liegen die Rutschen (Kästchen = Plätze der Rutsche, das innerste ist das zuletzt abgenommene Paket, das äußerste wird geräumt), innen die Eingabestellen und die Warteschlange. Ein Paket, das an einer vollen Rutsche vorbeifährt, fährt eine Runde weiter (Verpasser): es bekommt einen roten Rand mit der Zahl seiner Verpasser, und die Rutsche zeigt kurz ein Kreuz.</p>
+    <p class="klein">Die Draufsicht rechnet nichts. Sie spielt das Protokoll des Laufs ab; das Gleiten zwischen zwei Ticks ist nur Darstellung. Die Zähler zählen nur Ereignisse im gezeigten Ausschnitt, Rutschen-Ticks sind die Summe über alle Rutschen und alle Ticks des Ausschnitts.</p>
+    <p class="klein">Tastatur: Leertaste startet und stoppt, Pfeil links und rechts gehen einen Tick (mit Umschalttaste zehn Ticks), Pos1 und Ende springen an den Anfang und ans Ende, Plus und Minus ändern das Tempo.</p>
+  </details>
+  <p class="sr-only" id="sr-text" aria-live="off">Draufsicht wird aufgebaut.</p>
+</div>
+
+<script id="daten" type="application/json">__DATEN__</script>
+
+<script id="kern">
+"use strict";
+/* Kern: wertet eine Szene zu einem Tick aus (nichts wird gerechnet, nur nachgeschlagen) und zeichnet den Zustand. Ohne DOM benutzbar.
+   Zeiten sind Ticks des Laufs; gezeigt wird der Stand am Ende des Ticks floor(t), der Bruchteil von t ist nur das Gleiten zwischen zwei Ständen. */
+var Kern = (function () {
+  /* Palette nach Okabe und Ito, ergänzt aus Tol (nicht auf Farbenblindheit geprüft); die Nummer der Zielrutsche steht zusätzlich im Paket, sobald es groß genug ist. */
+  var FARBEN = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#882255", "#44AA99", "#999933", "#332288", "#DDCC77"];
+  var FLASH_TICKS = 3;
+
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function klemme(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function zaehleBis(arr, t) {            // Zahl der Einträge ≤ t in einer aufsteigenden Liste
+    var lo = 0, hi = arr.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (arr[mid] <= t) { lo = mid + 1; } else { hi = mid; }
+    }
+    return lo;
+  }
+  function unbegrenzt(sz) { return !!sz.kopf.unbegrenzt || sz.kopf.q >= 1000000; }
+  function farbe(ziel) { return FARBEN[ziel % FARBEN.length]; }
+  function textFarbe(hex) {               // schwarz oder weiß, je nach Helligkeit des Hintergrunds
+    var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#000000" : "#ffffff";
+  }
+  function sortiert(liste) { return liste.sort(function (a, b) { return a - b; }); }
+
+  function vorbereiten(sz) {
+    if (sz._bereit) { return sz; }
+    var von = sz.von, ein = [], ab = [], ve = [], vp = [], vpl = [], je = [], c;
+    for (c = 0; c < sz.kopf.C; c++) { je.push([]); }
+    sz.pakete.forEach(function (p) {
+      if (p.ein !== null && p.ein >= von) { ein.push(p.ein); }
+      if (p.ab !== null && p.ab >= von) { ab.push(p.ab); }
+      if (p.ve !== null && p.ve >= von) { ve.push(p.ve); }
+      p.vp.forEach(function (v) { if (v >= von) { vp.push(v); vpl.push([v, p.ziel, p.nr]); } });
+      if (p.ab !== null) { je[p.ziel].push(p); }
+    });
+    je.forEach(function (l) { l.sort(function (a, b) { return a.ab - b.ab; }); });
+    vpl.sort(function (a, b) { return (a[0] - b[0]) || (a[2] - b[2]); });
+    sz._ein = sortiert(ein); sz._ab = sortiert(ab); sz._ve = sortiert(ve); sz._vp = sortiert(vp); sz._vpl = vpl; sz._je = je;
+    sz._dauer = sz.bis - sz.von;
+    sz._t0 = sz.von - 1;
+    var q = sz.kopf.q, unb = unbegrenzt(sz), cum = [0], s, summe = 0;
+    for (s = 1; s <= sz._dauer; s++) {
+      for (c = 0; c < sz.kopf.C; c++) { if (!unb && sz.fuell[c][s] >= q) { summe++; } }
+      cum.push(summe);
+    }
+    sz._voll = cum;
+    sz._bereit = true;
+    return sz;
+  }
+
+  // ---------------------------------------------------------------- Auswertung
+  function auswerten(sz, t) {
+    vorbereiten(sz);
+    var L = sz.ring.L, C = sz.kopf.C, q = sz.kopf.q, unb = unbegrenzt(sz), i, c;
+    t = klemme(t, sz._t0, sz.bis - 1);
+    var tk = Math.floor(t), f = t - tk, s = tk - sz._t0;
+    var z = { t: t, tk: tk, f: f, s: s, schlange: [], einlauf: [], ring: [], rutschen: [], flash: [] };
+    for (c = 0; c < C; c++) {
+      var n = sz.fuell[c][s];
+      z.rutschen.push({ inhalt: [], n: n, voll: !unb && n >= q, aktiv: false, bekannt: false, f: 0 });
+    }
+    sz.pakete.forEach(function (p) {
+      if (p.an > tk) { return; }
+      if (p.ein === null || p.ein > tk) {
+        if (p.ein === tk + 1 && f > 0) { z.einlauf.push(p); }
+        z.schlange.push(p);
+      } else if (p.ab === null || p.ab > tk) {
+        var nm = 0;
+        for (var k = 0; k < p.vp.length; k++) { if (p.vp[k] <= tk) { nm++; } }
+        z.ring.push({ p: p, ort: mod(p.platz + t, L), nm: nm, zumAbnehmen: p.ab === tk + 1 && f > 0 });
+      }
+    });
+    for (c = 0; c < C; c++) {
+      var inh = z.rutschen[c].inhalt;
+      sz._je[c].forEach(function (p) { if (p.ab <= tk && (p.ve === null || p.ve > tk)) { inh.push(p); } });
+      var seg = sz.raeumer[c], r = z.rutschen[c];
+      for (i = 0; i < seg.length; i++) {
+        var a = seg[i];
+        if (a[0] <= tk && (a[1] === null || tk < a[1])) {
+          r.aktiv = true;
+          r.bekannt = a[1] !== null;
+          r.f = a[1] === null ? 0 : klemme((t - a[0]) / (a[1] - a[0]), 0, 1);
+        }
+      }
+    }
+    for (i = 0; i < sz._vpl.length; i++) {
+      var v = sz._vpl[i];
+      if (v[0] <= tk && tk < v[0] + FLASH_TICKS) { z.flash.push({ c: v[1], alter: t - v[0] }); }
+    }
+    var voll = 0;
+    z.rutschen.forEach(function (r) { if (r.voll) { voll++; } });
+    z.zaehler = { aufgegeben: zaehleBis(sz._ein, tk), abgenommen: zaehleBis(sz._ab, tk), verpasser: zaehleBis(sz._vp, tk), verladen: zaehleBis(sz._ve, tk), vollTicks: sz._voll[s] };
+    z.jetzt = { schlange: z.schlange.length, ring: z.ring.length, voll: voll };
+    return z;
+  }
+
+  function beschreibung(sz, z) {
+    var zz = z.zaehler;
+    var teile = ["Aufgegeben " + zz.aufgegeben + ", abgenommen " + zz.abgenommen + ", Verpasser " + zz.verpasser + ", verladen " + zz.verladen +
+      ". Jetzt: Warteschlange " + z.jetzt.schlange + ", auf dem Ring " + z.jetzt.ring + ", volle Rutschen " + z.jetzt.voll + " von " + sz.kopf.C + "."];
+    var einzeln = z.rutschen.map(function (r, c) {
+      return "Rutsche " + (c + 1) + ": " + r.n + (unbegrenzt(sz) ? "" : " von " + sz.kopf.q) + (r.aktiv ? ", Räumer arbeitet" : ", Räumer frei");
+    });
+    return teile.join(" ") + " " + einzeln.join("; ") + ".";
+  }
+
+  // ---------------------------------------------------------------- Farben
+  function palette(dunkel) {
+    if (dunkel) {
+      return { bg: "#171c24", ring: "#aeb8c6", tray: "#4a5668", tray0: "#e8edf3", text: "#e8edf3", muted: "#aeb8c6", boxFill: "#1d232c", boxLine: "#6c7a8f",
+        stelle: "#cbd5e1", verpasser: "#ff7b72", voll: "#ff7b72", raeumer: "#4cc38a", raeumerFrei: "#6c7a8f", paketRand: "rgba(255,255,255,0.65)" };
+    }
+    return { bg: "#ffffff", ring: "#46505e", tray: "#9aa5b4", tray0: "#1a1f26", text: "#1a1f26", muted: "#46505e", boxFill: "#f3f5f8", boxLine: "#7b8798",
+      stelle: "#394150", verpasser: "#c1272d", voll: "#c1272d", raeumer: "#1a7f37", raeumerFrei: "#8b97a8", paketRand: "rgba(0,0,0,0.6)" };
+  }
+
+  // ---------------------------------------------------------------- Geometrie
+  function geometrie(w, sz) {
+    var L = sz.ring.L, unb = unbegrenzt(sz), q = sz.kopf.q;
+    var zellen = (unb || q > 6) ? 1 : q;
+    var zelle = klemme(w * 0.017, 8, 14), gap = 5, rr = zelle * 0.55, schrift = klemme(w * 0.02, 10, 13);
+    var laenge = zellen * zelle + 4;
+    var rand = Math.max(gap + laenge + 4 + 2 * rr + 4 + schrift + 6, gap + laenge + 4 + 2 * rr + 4 + 2.4 * schrift);   // seitlich muss das Namensschild (R12) ganz ins Bild passen
+    var R = w / 2 - rand;
+    var pr = klemme(0.42 * 2 * Math.PI * R / L, 1.3, 9);
+    return { w: w, h: Math.round(w), cx: w / 2, cy: w / 2, R: R, pr: pr, zelle: zelle, zellen: zellen, laenge: laenge, gap: gap, rr: rr, schrift: schrift, breite: zelle * 1.2 };
+  }
+  function hoehe(w) { return Math.round(w); }
+  function winkel(sz, p) { return -Math.PI / 2 + 2 * Math.PI * p / sz.ring.L; }
+  function ringPunkt(g, sz, p, r) {
+    var a = winkel(sz, p);
+    return [g.cx + Math.cos(a) * r, g.cy + Math.sin(a) * r];
+  }
+  function schlangeKasten(g) {
+    var ri = g.R - g.pr - 30, hs = Math.max(20, 0.66 * ri), qc = klemme(g.R * 0.045, 6, 11);
+    var spalten = Math.max(1, Math.floor((2 * hs - 8) / (qc + 2))), zeilen = Math.max(1, Math.min(4, Math.floor((2 * hs - 44) / (qc + 2))));
+    var hoch = 22 + zeilen * (qc + 2) + 20;             // Kopf, Zellen, Fuß (Hinweis zur Drehrichtung)
+    return { hs: hs, qc: qc, spalten: spalten, zeilen: zeilen, x0: g.cx - hs, y0: g.cy - hoch / 2, breite: 2 * hs, hoch: hoch, kap: spalten * zeilen };
+  }
+  function zelleXY(k, i) {
+    return [k.x0 + 4 + (i % k.spalten) * (k.qc + 2) + k.qc / 2, k.y0 + 22 + Math.floor(i / k.spalten) * (k.qc + 2) + k.qc / 2];
+  }
+
+  // ---------------------------------------------------------------- Zeichnen
+  function schraffur(ctx, x, y, w, h, farbeLinie, abstand) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = farbeLinie;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var d = -h; d < w; d += abstand) { ctx.moveTo(x + d, y + h); ctx.lineTo(x + d + h, y); }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function paket(ctx, x, y, pr, ziel, pal, alpha, nm) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(x, y, pr, 0, 2 * Math.PI);
+    ctx.fillStyle = farbe(ziel);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.paketRand;
+    ctx.stroke();
+    if (nm > 0) {
+      ctx.beginPath();
+      ctx.arc(x, y, pr + 2.5, 0, 2 * Math.PI);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = pal.verpasser;
+      ctx.stroke();
+    }
+    if (pr >= 6) {
+      ctx.fillStyle = textFarbe(farbe(ziel));
+      ctx.font = "bold " + Math.round(pr * 1.15) + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(ziel + 1), x, y + 0.5);
+      if (nm > 0 && pr >= 7) {
+        ctx.fillStyle = pal.verpasser;
+        ctx.font = "bold " + Math.round(pr * 0.9) + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+        ctx.fillText("×" + nm, x + pr + 6, y - pr - 1);
+      }
+    }
+    ctx.restore();
+  }
+  function tafel(ctx, text, cx, cy, fuell, textfarbe, schrift) {
+    ctx.font = schrift + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    var w = ctx.measureText(text).width + 8, h = schrift + 6;
+    ctx.fillStyle = fuell;
+    ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+    ctx.fillStyle = textfarbe;
+    ctx.fillText(text, cx, cy);
+  }
+
+  function zeichneRutsche(ctx, g, sz, z, c, pal, hervor, reduziert) {
+    var r = z.rutschen[c], unb = unbegrenzt(sz), q = sz.kopf.q;
+    var th = winkel(sz, sz.ring.cpos[c]), dim = hervor >= 0 && hervor !== c;
+    var cs = Math.cos(th), sn = Math.sin(th);
+    ctx.save();
+    ctx.globalAlpha = dim ? 0.4 : 1;
+    ctx.translate(g.cx + cs * (g.R + g.gap), g.cy + sn * (g.R + g.gap));
+    ctx.rotate(th);
+    ctx.fillStyle = pal.boxFill;
+    ctx.fillRect(0, -g.breite / 2, g.laenge, g.breite);
+    var i;
+    if (g.zellen === 1) {
+      if (r.n > 0) {
+        ctx.fillStyle = farbe(c);
+        ctx.fillRect(2, -g.breite / 2 + 2, g.laenge - 4, g.breite - 4);
+      }
+    } else {
+      for (i = 0; i < Math.min(r.n, g.zellen); i++) {         // Zelle 0 = äußerste = Paket in Räumung
+        ctx.fillStyle = farbe(c);
+        ctx.fillRect(g.laenge - 2 - (i + 1) * g.zelle + 1, -g.breite / 2 + 2, g.zelle - 2, g.breite - 4);
+      }
+      ctx.strokeStyle = pal.boxLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (i = 1; i < g.zellen; i++) { ctx.moveTo(g.laenge - 2 - i * g.zelle, -g.breite / 2); ctx.lineTo(g.laenge - 2 - i * g.zelle, g.breite / 2); }
+      ctx.stroke();
+    }
+    if (r.voll) { schraffur(ctx, 0, -g.breite / 2, g.laenge, g.breite, pal.voll, 5); }
+    ctx.strokeStyle = r.voll ? pal.voll : pal.boxLine;
+    ctx.lineWidth = r.voll ? 3 : 1;
+    ctx.strokeRect(0.5, -g.breite / 2 + 0.5, g.laenge - 1, g.breite - 1);
+    ctx.restore();
+    // Räumer am äußeren Ende
+    var dist = g.R + g.gap + g.laenge + 4 + g.rr;
+    var ex = g.cx + cs * dist, ey = g.cy + sn * dist;
+    ctx.save();
+    ctx.globalAlpha = dim ? 0.4 : 1;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = r.aktiv ? pal.raeumer : pal.raeumerFrei;
+    ctx.beginPath();
+    ctx.arc(ex, ey, g.rr, 0, 2 * Math.PI);
+    ctx.stroke();
+    if (r.aktiv) {
+      ctx.fillStyle = pal.raeumer;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.arc(ex, ey, g.rr - 1, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (r.bekannt ? Math.max(r.f, 0.04) : 1));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // Beschriftung: Zahl bei unbegrenzter Rutsche, Name mit Farbe des Ziels
+    var lx = g.cx + cs * (dist + g.rr + g.schrift * 0.8 + 4), ly = g.cy + sn * (dist + g.rr + g.schrift * 0.8 + 4);
+    ctx.save();
+    ctx.globalAlpha = dim ? 0.4 : 1;
+    tafel(ctx, "R" + (c + 1), lx, ly, farbe(c), textFarbe(farbe(c)), g.schrift);
+    if (g.zellen === 1) {
+      var bx = g.cx + cs * (g.R + g.gap + g.laenge / 2), by = g.cy + sn * (g.R + g.gap + g.laenge / 2);
+      ctx.fillStyle = r.n > 0 ? textFarbe(farbe(c)) : pal.text;
+      ctx.font = "bold " + Math.round(g.schrift) + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(unb ? String(r.n) : r.n + "/" + q, bx, by);
+    }
+    ctx.restore();
+  }
+
+  function zeichneFeld(ctx, w, h, sz, z, pal, opt) {
+    opt = opt || {};
+    var hervor = opt.hervor === undefined ? -1 : opt.hervor, reduziert = !!opt.reduziert;
+    var g = geometrie(w, sz), L = sz.ring.L, C = sz.kopf.C, i, j;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    // Ring: Kreis und die Plätze (drehen mit der Zeit)
+    ctx.strokeStyle = pal.ring;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(g.cx, g.cy, g.R, 0, 2 * Math.PI);
+    ctx.stroke();
+    var tl = Math.min(g.pr + 2, 7);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = pal.tray;
+    ctx.beginPath();
+    for (j = 1; j < L; j++) {
+      var a = winkel(sz, j + z.t), ca = Math.cos(a), sa = Math.sin(a);
+      ctx.moveTo(g.cx + ca * (g.R - tl), g.cy + sa * (g.R - tl));
+      ctx.lineTo(g.cx + ca * (g.R + tl), g.cy + sa * (g.R + tl));
+    }
+    ctx.stroke();
+    var a0 = winkel(sz, z.t);                                    // Platz 0 ist markiert: so sieht man die Drehung
+    ctx.strokeStyle = pal.tray0;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(g.cx + Math.cos(a0) * (g.R - tl - 3), g.cy + Math.sin(a0) * (g.R - tl - 3));
+    ctx.lineTo(g.cx + Math.cos(a0) * (g.R + tl + 3), g.cy + Math.sin(a0) * (g.R + tl + 3));
+    ctx.stroke();
+    // Warteschlange
+    var k = schlangeKasten(g);
+    ctx.fillStyle = pal.boxFill;
+    ctx.fillRect(k.x0, k.y0, k.breite, k.hoch);
+    ctx.strokeStyle = pal.boxLine;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(k.x0 + 0.5, k.y0 + 0.5, k.breite - 1, k.hoch - 1);
+    ctx.font = g.schrift + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.fillStyle = pal.text;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Warteschlange: " + z.schlange.length, k.x0 + 5, k.y0 + 10);
+    var zeigen = z.schlange.length > k.kap ? k.kap - 1 : z.schlange.length;
+    for (i = 0; i < zeigen; i++) {
+      var qp = z.schlange[i], xy = zelleXY(k, i);
+      if (qp.ein === z.tk + 1 && z.f > 0) { continue; }          // gleitet gerade auf den Ring
+      ctx.save();
+      ctx.globalAlpha = hervor >= 0 && hervor !== qp.ziel ? 0.25 : 1;
+      ctx.fillStyle = farbe(qp.ziel);
+      ctx.fillRect(xy[0] - k.qc / 2, xy[1] - k.qc / 2, k.qc, k.qc);
+      ctx.restore();
+    }
+    if (z.schlange.length > zeigen) {
+      var rest = zelleXY(k, zeigen);
+      ctx.fillStyle = pal.text;
+      ctx.fillText("+" + (z.schlange.length - zeigen), rest[0] - k.qc / 2, rest[1]);
+    }
+    if (g.w >= 420) {
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("Ring dreht im Uhrzeigersinn", g.cx, k.y0 + k.hoch - 9);
+    }
+    // Eingabestellen (innen)
+    for (i = 0; i < sz.ring.spos.length; i++) {
+      var th = winkel(sz, sz.ring.spos[i]), cs = Math.cos(th), sn = Math.sin(th);
+      ctx.save();
+      ctx.translate(g.cx + cs * g.R, g.cy + sn * g.R);
+      ctx.rotate(th);
+      ctx.fillStyle = pal.stelle;
+      ctx.beginPath();
+      ctx.moveTo(-(g.pr + 3), 0);
+      ctx.lineTo(-(g.pr + 13), -5);
+      ctx.lineTo(-(g.pr + 13), 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = pal.text;
+      ctx.font = g.schrift + "px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("E" + (i + 1), g.cx + cs * (g.R - g.pr - 22), g.cy + sn * (g.R - g.pr - 22));
+    }
+    // Rutschen (außen) mit Räumer
+    for (i = 0; i < C; i++) { zeichneRutsche(ctx, g, sz, z, i, pal, hervor, reduziert); }
+    // Pakete auf dem Ring
+    var stelleXY = function (st) { return ringPunkt(g, sz, sz.ring.spos[st], g.R); };
+    z.ring.forEach(function (e) {
+      var p = e.p, xy = ringPunkt(g, sz, e.ort, g.R);
+      if (e.zumAbnehmen) {                                       // in der letzten Strecke nach außen in die Rutsche
+        var d = (g.gap + g.zelle * 0.6) * z.f, th2 = winkel(sz, sz.ring.cpos[p.ziel]);
+        xy = [xy[0] + Math.cos(th2) * d, xy[1] + Math.sin(th2) * d];
+      }
+      paket(ctx, xy[0], xy[1], g.pr, p.ziel, pal, hervor >= 0 && hervor !== p.ziel ? 0.25 : 1, e.nm);
+    });
+    // Pakete, die von der Warteschlange auf den Ring gleiten
+    z.einlauf.forEach(function (p) {
+      var von = zelleXY(k, Math.min(z.schlange.indexOf(p), k.kap - 1)), zu = stelleXY(p.stelle);
+      var x = von[0] + (zu[0] - von[0]) * z.f, y = von[1] + (zu[1] - von[1]) * z.f;
+      paket(ctx, x, y, g.pr, p.ziel, pal, hervor >= 0 && hervor !== p.ziel ? 0.25 : 1, 0);
+    });
+    // Kreuze an Rutschen, an denen gerade ein Paket vorbeigefahren ist (Verpasser)
+    z.flash.forEach(function (e) {
+      var th3 = winkel(sz, sz.ring.cpos[e.c]), m = 7, x = g.cx + Math.cos(th3) * (g.R + g.gap + 2), y = g.cy + Math.sin(th3) * (g.R + g.gap + 2);
+      ctx.save();
+      ctx.globalAlpha = reduziert ? 1 : Math.max(0.2, 1 - e.alter / 3);
+      ctx.strokeStyle = pal.verpasser;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - m, y - m); ctx.lineTo(x + m, y + m);
+      ctx.moveTo(x - m, y + m); ctx.lineTo(x + m, y - m);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  /* Symbole der Legende (kleine Zeichenflächen) */
+  function symbol(ctx, art, w, h, pal) {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+    var cx = w / 2, cy = h / 2;
+    switch (art) {
+      case "paket":
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2 * Math.PI); ctx.fillStyle = farbe(1); ctx.fill(); ctx.strokeStyle = pal.paketRand; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = textFarbe(farbe(1)); ctx.font = "bold 10px system-ui, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("2", cx, cy + 0.5);
+        break;
+      case "verpasser":
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2 * Math.PI); ctx.fillStyle = farbe(0); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 10.5, 0, 2 * Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = pal.verpasser; ctx.stroke();
+        break;
+      case "kreuz":
+        ctx.strokeStyle = pal.verpasser; ctx.lineWidth = 3; ctx.beginPath();
+        ctx.moveTo(cx - 7, cy - 7); ctx.lineTo(cx + 7, cy + 7); ctx.moveTo(cx - 7, cy + 7); ctx.lineTo(cx + 7, cy - 7); ctx.stroke();
+        break;
+      case "rutsche":
+        ctx.fillStyle = pal.boxFill; ctx.fillRect(cx - 17, cy - 7, 34, 14);
+        ctx.fillStyle = farbe(2); ctx.fillRect(cx - 15, cy - 5, 14, 10);
+        ctx.strokeStyle = pal.boxLine; ctx.lineWidth = 1; ctx.strokeRect(cx - 16.5, cy - 6.5, 33, 13);
+        break;
+      case "voll":
+        ctx.fillStyle = pal.boxFill; ctx.fillRect(cx - 17, cy - 7, 34, 14);
+        ctx.fillStyle = farbe(2); ctx.fillRect(cx - 15, cy - 5, 30, 10);
+        schraffur(ctx, cx - 17, cy - 7, 34, 14, pal.voll, 5);
+        ctx.strokeStyle = pal.voll; ctx.lineWidth = 3; ctx.strokeRect(cx - 16, cy - 6, 32, 12);
+        break;
+      case "raeumer-arbeitet":
+        ctx.strokeStyle = pal.raeumer; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2 * Math.PI); ctx.stroke();
+        ctx.fillStyle = pal.raeumer; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 7, -Math.PI / 2, Math.PI * 0.6); ctx.closePath(); ctx.fill();
+        break;
+      case "raeumer-frei":
+        ctx.strokeStyle = pal.raeumerFrei; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2 * Math.PI); ctx.stroke();
+        break;
+      case "stelle":
+        ctx.fillStyle = pal.stelle; ctx.beginPath(); ctx.moveTo(cx + 8, cy); ctx.lineTo(cx - 6, cy - 6); ctx.lineTo(cx - 6, cy + 6); ctx.closePath(); ctx.fill();
+        break;
+      case "schlange":
+        ctx.fillStyle = pal.boxFill; ctx.fillRect(cx - 17, cy - 9, 34, 18);
+        [0, 1, 2, 3].forEach(function (n) { ctx.fillStyle = farbe(n * 3); ctx.fillRect(cx - 14 + n * 8, cy - 4, 6, 6); });
+        ctx.strokeStyle = pal.boxLine; ctx.lineWidth = 1; ctx.strokeRect(cx - 16.5, cy - 8.5, 33, 17);
+        break;
+      default: break;
+    }
+  }
+
+  return {
+    FARBEN: FARBEN, FLASH_TICKS: FLASH_TICKS, mod: mod, zaehleBis: zaehleBis, unbegrenzt: unbegrenzt, farbe: farbe, textFarbe: textFarbe, vorbereiten: vorbereiten,
+    auswerten: auswerten, beschreibung: beschreibung, palette: palette, geometrie: geometrie, hoehe: hoehe, schlangeKasten: schlangeKasten, zeichneFeld: zeichneFeld, symbol: symbol
+  };
+})();
+if (typeof module !== "undefined" && module.exports) { module.exports = Kern; }
+</script>
+
+<script id="ui">
+"use strict";
+(function () {
+  if (typeof document === "undefined") { return; }
+  var DATEN = JSON.parse(document.getElementById("daten").textContent);
+  var DUNKEL = !!DATEN.dunkel;
+  if (DUNKEL) { document.documentElement.classList.add("dunkel"); }
+  var DAUER = Math.min.apply(null, DATEN.felder.map(function (f) { return f.szene.bis - f.szene.von; }));
+  var LEGENDE = [
+    ["paket", "Paket: Farbe und Nummer = Zielrutsche"], ["verpasser", "Paket mit Verpasser (roter Rand, Zahl der Verpasser)"],
+    ["kreuz", "Kreuz: ein Paket ist an der vollen Rutsche vorbeigefahren"], ["rutsche", "Rutsche: ein Kästchen je belegtem Platz"],
+    ["voll", "Rutsche voll (dicker roter Rand, schraffiert)"], ["raeumer-arbeitet", "Räumer arbeitet (Kreis füllt sich)"],
+    ["raeumer-frei", "Räumer frei (leerer Kreis)"], ["stelle", "Eingabestelle (E1, E2, …)"], ["schlange", "Warteschlange (ein Kästchen je Paket)"]
+  ];
+  var KACHELN = [
+    ["aufgegeben", "aufgegeben"], ["abgenommen", "abgenommen"], ["verpasser", "Verpasser"], ["verladen", "verladen"], ["vollTicks", "Rutschen-Ticks voll"],
+    ["voll", "Rutschen voll jetzt"], ["schlange", "Warteschlange jetzt"], ["ring", "auf dem Ring jetzt"]
+  ];
+  var reduziert = typeof window.matchMedia === "function" && !!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var S = { s: 0, spielt: false, tempo: reduziert ? 2 : 10, felder: [], letzteMs: null, schmutzig: true, srLetzt: 0, hervor: -1 };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) { Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+  function setzeText(knoten, text) { if (knoten._t !== text) { knoten._t = text; knoten.textContent = text; } }
+  function anzeigeS() { return reduziert ? Math.floor(S.s) : S.s; }
+  function zeitText() {
+    var s = Math.floor(S.s);
+    return s <= 0 ? "Anfang" : "Tick " + s + " von " + DAUER;
+  }
+
+  function baueFeld(daten) {
+    var sz = Kern.vorbereiten(daten.szene);
+    var wurzel = el("section", { "class": "feld" });
+    wurzel.appendChild(el("h2", null, daten.titel));
+    var liste = el("div", { "class": "zaehler" }), zahlen = {};
+    KACHELN.forEach(function (kachel) {
+      var d = el("div"), b = el("b", null, "0"), n = el("span", null, kachel[1]);
+      d.appendChild(b); d.appendChild(n); liste.appendChild(d);
+      zahlen[kachel[0]] = b;
+    });
+    wurzel.appendChild(liste);
+    var leinwand = el("canvas", { "class": "leinwand", role: "img", tabindex: "0", "aria-label": "Draufsicht des Ringsorters: " + daten.titel });
+    leinwand.textContent = "Draufsicht des Ringsorters; der Stand steht im Absatz für Screenreader.";
+    wurzel.appendChild(leinwand);
+    return { sz: sz, titel: daten.titel, wurzel: wurzel, zahlen: zahlen, leinwand: leinwand, ctx: leinwand.getContext("2d"), breite: 0, z: null };
+  }
+  function groesse(f) {
+    var w = Math.floor(f.leinwand.clientWidth || 0);
+    if (!w) { return false; }
+    var h = Kern.hoehe(w), dpr = window.devicePixelRatio || 1;
+    if (w !== f.breite || dpr !== f.dpr) {
+      f.breite = w; f.dpr = dpr; f.hoehe = h;
+      f.leinwand.width = Math.round(w * dpr);
+      f.leinwand.height = Math.round(h * dpr);
+      f.leinwand.style.height = h + "px";
+    }
+    return true;
+  }
+  function zeichneAlles() {
+    var pal = Kern.palette(DUNKEL);
+    S.felder.forEach(function (f) {
+      if (!groesse(f)) { return; }
+      f.ctx.setTransform(f.dpr, 0, 0, f.dpr, 0, 0);
+      var z = Kern.auswerten(f.sz, f.sz.von - 1 + anzeigeS());
+      Kern.zeichneFeld(f.ctx, f.breite, f.hoehe, f.sz, z, pal, { hervor: S.hervor, reduziert: reduziert });
+      f.z = z;
+      var zz = z.zaehler, jj = z.jetzt;
+      setzeText(f.zahlen.aufgegeben, String(zz.aufgegeben)); setzeText(f.zahlen.abgenommen, String(zz.abgenommen)); setzeText(f.zahlen.verpasser, String(zz.verpasser));
+      setzeText(f.zahlen.verladen, String(zz.verladen)); setzeText(f.zahlen.vollTicks, String(zz.vollTicks)); setzeText(f.zahlen.voll, jj.voll + " von " + f.sz.kopf.C);
+      setzeText(f.zahlen.schlange, String(jj.schlange)); setzeText(f.zahlen.ring, String(jj.ring));
+    });
+  }
+  function srAktualisieren(erzwingen) {
+    var jetzt = Date.now();
+    if (!erzwingen && jetzt - S.srLetzt < 2000) { return; }
+    S.srLetzt = jetzt;
+    var teile = [zeitText() + " im Ausschnitt."];
+    S.felder.forEach(function (f) { if (f.z) { teile.push(f.titel + ": " + Kern.beschreibung(f.sz, f.z)); } });
+    setzeText($("sr-text"), teile.join(" "));
+  }
+  function zeigeSteuerung() {
+    var r = $("regler");
+    r.value = String(Math.floor(S.s));
+    r.setAttribute("aria-valuetext", zeitText());
+    setzeText($("zeit-text"), zeitText());
+    setzeText($("b-spiel"), S.spielt ? "Pause" : "Abspielen");
+  }
+  function setzeS(s) { S.s = Math.max(0, Math.min(DAUER, s)); S.schmutzig = true; }
+  function ganz() { return reduziert ? Math.floor(S.s) : Math.round(S.s); }       // der nächste ganze Tick: ein angehaltener Stand ist immer ein Stand des Protokolls
+  function einTick(richtung, mal) { setzeS(ganz() + richtung * mal); }
+  function spielen(ein) {
+    S.spielt = !!ein;
+    if (S.spielt && S.s >= DAUER) { S.s = 0; }
+    if (!S.spielt) { S.s = ganz(); }
+    S.letzteMs = null;
+    S.schmutzig = true;
+  }
+  function tempoWahl(richtung) {
+    var sel = $("tempo"), n = sel.children.length, idx = -1, i;
+    for (i = 0; i < n; i++) { if (String(sel.children[i].value) === String(S.tempo)) { idx = i; } }
+    idx = Math.max(0, Math.min(n - 1, idx + richtung));
+    S.tempo = Number(sel.children[idx].value);
+    sel.value = String(S.tempo);
+  }
+  function schritt(ms) {
+    if (S.spielt) {
+      if (S.letzteMs !== null) {
+        S.s += Math.min(0.25, (ms - S.letzteMs) / 1000) * S.tempo;
+        if (S.s >= DAUER) { S.s = DAUER; S.spielt = false; }
+        S.schmutzig = true;
+      }
+      S.letzteMs = ms;
+    } else {
+      S.letzteMs = null;
+    }
+    if (S.schmutzig) {
+      S.schmutzig = false;
+      zeichneAlles();
+      zeigeSteuerung();
+      srAktualisieren(!S.spielt);
+    }
+    window.requestAnimationFrame(schritt);
+  }
+  function zeichneLegende() {
+    if (!$("legendenkasten").open) { return; }
+    var pal = Kern.palette(DUNKEL), cs = $("legende").querySelectorAll("canvas");
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i], ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(44 * dpr); c.height = Math.round(30 * dpr);
+      c.style.width = "44px"; c.style.height = "30px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      Kern.symbol(ctx, c.getAttribute("data-art"), 44, 30, pal);
+    }
+  }
+
+  // Streamlit misst die Höhe des Rahmens so, dass er nur wachsen kann. Wird der Inhalt flacher (breiteres Fenster, zugeklappte Legende), bliebe darunter Leerraum;
+  // darum meldet die Seite ihre Inhaltshöhe zusätzlich selbst.
+  function meldeHoeheAnStreamlit() {
+    var eltern = window.parent;
+    if (!eltern || eltern === window || typeof ResizeObserver === "undefined") { return; }
+    new ResizeObserver(function () {
+      window.setTimeout(function () {
+        var kasten = document.body.getBoundingClientRect();
+        if (kasten.height > 0) {
+          eltern.postMessage({ type: "streamlit:iframe:setSize", width: Math.ceil(kasten.width), height: Math.ceil(kasten.height) }, "*");
+        }
+      }, 0);
+    }).observe(document.body);
+  }
+
+  function start() {
+    var felder = $("felder");
+    if (DATEN.felder.length > 1) { felder.classList.add("zwei"); }
+    DATEN.felder.forEach(function (d) { var f = baueFeld(d); felder.appendChild(f.wurzel); S.felder.push(f); });
+    var ul = $("legende");
+    LEGENDE.forEach(function (eintrag) {
+      var li = el("li");
+      li.appendChild(el("canvas", { width: "44", height: "30", "aria-hidden": "true", "data-art": eintrag[0] }));
+      li.appendChild(el("span", null, eintrag[1]));
+      ul.appendChild(li);
+    });
+    var anzahl = DATEN.felder[0].szene.kopf.C, farbenListe = $("farben"), sel = $("hervor"), i;
+    for (i = 0; i < anzahl; i++) {
+      var li2 = el("li"), chip = el("span", { "class": "chip" }, String(i + 1));
+      chip.style.background = Kern.farbe(i);
+      chip.style.color = Kern.textFarbe(Kern.farbe(i));
+      li2.appendChild(chip);
+      li2.appendChild(el("span", null, "Rutsche " + (i + 1)));
+      farbenListe.appendChild(li2);
+      sel.appendChild(el("option", { value: String(i) }, "Rutsche " + (i + 1)));
+    }
+    var vorgabe = DATEN.felder[0].szene.kopf.hervor;               // eine Demo kann von sich aus eine Rutsche hervorheben (kopf.hervor)
+    if (typeof vorgabe === "number" && vorgabe >= 0 && vorgabe < anzahl) { S.hervor = vorgabe; sel.value = String(vorgabe); }
+    $("tempo").value = String(S.tempo);
+    $("legendenkasten").addEventListener("toggle", zeichneLegende);
+    $("regler").max = String(DAUER);
+    $("tempo").addEventListener("change", function () { S.tempo = Number($("tempo").value); S.letzteMs = null; });
+    $("hervor").addEventListener("change", function () { S.hervor = Number($("hervor").value); S.schmutzig = true; });
+    $("b-anfang").addEventListener("click", function () { setzeS(0); });
+    $("b-zurueck").addEventListener("click", function () { einTick(-1, 1); });
+    $("b-vor").addEventListener("click", function () { einTick(1, 1); });
+    $("b-spiel").addEventListener("click", function () { spielen(!S.spielt); });
+    $("regler").addEventListener("input", function () { setzeS(Number($("regler").value)); });
+    document.addEventListener("keydown", function (ev) {
+      var tg = ev.target, tag = tg && tg.tagName ? tg.tagName : "", taste = ev.key;
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+      if (taste === " " || ev.code === "Space") {
+        if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY") { return; }
+        ev.preventDefault(); spielen(!S.spielt);
+      } else if (taste === "ArrowLeft" || taste === "ArrowRight") {
+        if (tag === "INPUT" || tag === "SELECT") { return; }
+        ev.preventDefault(); einTick(taste === "ArrowLeft" ? -1 : 1, ev.shiftKey ? 10 : 1);
+      } else if (taste === "Home" || taste === "End") {
+        if (tag === "INPUT" || tag === "SELECT") { return; }
+        ev.preventDefault(); setzeS(taste === "Home" ? 0 : DAUER);
+      } else if (taste === "+" || taste === "-") {
+        if (tag === "SELECT") { return; }
+        ev.preventDefault(); tempoWahl(taste === "+" ? 1 : -1);
+      }
+    });
+    var neu = function () { S.schmutzig = true; };
+    if (typeof ResizeObserver !== "undefined") {
+      var ro = new ResizeObserver(neu);
+      S.felder.forEach(function (f) { ro.observe(f.leinwand); });
+    }
+    window.addEventListener("resize", neu);
+    meldeHoeheAnStreamlit();
+    zeigeSteuerung();
+    zeichneAlles();
+    window.requestAnimationFrame(schritt);
+  }
+  start();
+})();
+</script>
+</body>
+</html>

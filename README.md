@@ -3,7 +3,7 @@
 **[→ Demo live ausprobieren](https://sebastianhanisch-drehkreuz-ringsorter-demo.streamlit.app/)**
 
 Fall-Demo für die Website „Sebastian Hanisch – Operations Research und Machine Learning“ (`demos.html`).
-Sie misst in einem **ausgedachten Modell** eines Ringsorters (keine Branchendaten, kein digitaler Zwilling), was bei Überlast passiert, wovon das Durchsatz-Plateau abhängt und warum es unter der Nennkapazität bleibt.
+Sie misst in einem **ausgedachten Modell** eines Ringsorters (keine Branchendaten, Parameter selbst gesetzt, nicht an eine reale Anlage angebunden), was bei Überlast passiert, wovon das Durchsatz-Plateau abhängt und warum es unter der Nennkapazität bleibt.
 Alle Zahlen sind Ergebnisse dieses Modells bei den genannten Einstellungen; sie sagen nichts über reale Anlagen.
 
 ## Kernfrage
@@ -18,10 +18,19 @@ Dass es unter 100 % bleibt, zeigt die Zählung der Rutschen-Ticks: bei großem R
 
 ## Aufbau der App
 
-* **Kopf:** Hinweis „ausgedachtes Modell, keine Branchendaten, kein digitaler Zwilling“, Annahmen (aufgeklappt), die Kernfragen mit gemessenen Verdikten.
+* **Kopf:** Hinweis „ausgedachtes Modell, keine Branchendaten, Parameter selbst gesetzt, nicht an eine reale Anlage angebunden“, Annahmen (aufgeklappt), die Kernfragen mit gemessenen Verdikten.
+* **🗺️ Draufsicht:** ein Lauf mit den Reglern der Seitenleiste als Animation, die das Protokoll abspielt (Abschnitt „Draufsicht“ unten).
 * **Reiter E1 bis E5**, je mit gespeicherter Messung und einer Live-Rechnung (Spinner, gecacht, kleinere Fassung der Vorrechnung): E1 Kippt der Ring? (Kurve über die Last, Plateau, Schranke „Ring voll“, Einzellauf und Live-Plateau), E2 Ringgröße (Plateau über L für q = 1, 2, 4 bis L = 960), E3 Räumzeit (Plateau über r, geometrisch und konstant, in Prozent und absolut), E4 Warten (Anteile der Rutschen-Ticks: belegt, frei mit Paket im Ring, frei ohne), E5 kleiner Fall (Handtabelle, exakte Kette, 13 gespeicherte Fälle gegen die Simulation).
 * **Bestätigung auf anderen Zufalls-Seeds**, **Abschaltprüfung und Prüfer**, **Nicht bestätigt**, **Bewusst nicht enthalten**, 📐 **Mathematische Formulierung**, Schnellstart-Presets und Permalink in der Seitenleiste.
 * Eine Überlaufrutsche gibt es hier nicht (siehe „Bewusst nicht enthalten“); E4 ist in dieser Demo die Wartemessung.
+
+## Draufsicht
+
+Die Draufsicht spielt das Protokoll eines Laufs ab, den Lauf zu den Reglern der Seitenleiste. Der Ring dreht sich im Uhrzeigersinn um einen Platz je Tick; die 12 Rutschen liegen außen (ein Kästchen je Platz der Rutsche, dazu der Zustand ihres Räumers), die Eingabestellen und die Warteschlange innen. Pakete sind nach ihrer Zielrutsche eingefärbt (Palette nach Okabe und Ito, ergänzt aus Tol, nicht auf Farbenblindheit geprüft; die Nummer der Zielrutsche steht zusätzlich im Paket, sobald es groß genug ist); ein Paket, das an einer vollen Rutsche vorbeifährt (Verpasser), bekommt einen roten Rand mit der Zahl seiner Verpasser, die Rutsche zeigt kurz ein Kreuz, und eine volle Rutsche hat einen dicken roten Rand mit Schraffur. Bedienung: Abspielen und Pause, Einzelschritt in beide Richtungen, Neustart, Tempo, Tick-Schieber, Hervorheben einer Rutsche und Tastatur; reduzierte Bewegung wird respektiert, Hell und Dunkel folgen dem Streamlit-Design.
+
+* **Die Draufsicht rechnet nichts**, sie spielt das Protokoll des Laufs ab. Die Szene (`rsr_szene.py`) liest nur die Zeitstempel je Paket und leitet daraus ab, was aus ihnen folgt: den Platz auf dem Ring (der Ort eines Pakets im Tick t ist (Platz + t) mod L), die Ticks der Verpasser, den Beginn jeder Räumung und den Füllstand jeder Rutsche am Ende jedes Ticks. Der Kern bleibt unverändert; `ANIMATION.md` beschreibt Format und Schnittstelle.
+* **Ausschnitt:** 300 Ticks ab dem Beginn des Messfensters (Tick 6000), ein Zufalls-Seed (der erste des Rasters, 12400), die Last aus dem Regler. Zähler (aufgegeben, abgenommen, Verpasser, verladen, Rutschen-Ticks voll) gelten nur für diesen Ausschnitt; ein Ausschnitt ist eine Probe, kein Plateau.
+* **Tests:** `tests/test_szene.py` prüft die Szene gegen den Lauf (jedes Paket genau einmal, Reihenfolge der Ereignisse, Ort jedes Pakets zu jedem Tick, Füllstand höchstens q und gleich der Zählung aus den Zeitstempeln, Zähler gleich den Zählern des Laufs und dem Prüfer, Hash der Referenzszene, Randfälle); `tests/test_draufsicht.py` prüft die Seite (selbstgenügend, einbettbar, das Skript mit Node gegen eine unabhängige Zählung, Bedienung und reduzierte Bewegung; ohne Node überspringt sich die Skriptprüfung) und die Einbindung in die App.
 
 ## Modell und Annahmen
 
@@ -131,6 +140,7 @@ Mit denselben 40 Zufalls-Seeds in allen 13 Fällen sind 13 von 13 z-Werten posit
 * **Aussagen:** `tests/test_claims.py` prüft jede Zahl dieser README gegen `data/*.json`, die Verdikt-Funktionen und die Testkonstanten; `tests/test_verdicts.py` prüft jede Schwelle an ihrer Grenze und verbotene Wörter.
 * **Vorrechnung:** jedes Werkzeug unter `tools/` hat `--check` (Läufe neu rechnen, Ganzzahl für Ganzzahl gleich); `tests/test_vorgerechnet.py` prüft Struktur und Zufalls-Seeds der Dateien.
 * **Presets und Oberfläche:** Presets vollständig und gültig, AppTest-Rauchtest (jeder Button, jeder Regler an beiden Rändern), aktives Preset hervorgehoben, Footer.
+* **Draufsicht:** Szene gegen das Protokoll des Laufs (`tests/test_szene.py`), Seite und Skript (`tests/test_draufsicht.py`, `tests/draufsicht_pruefen.js`), Einbindung in die App.
 * **Orakel:** `tests/test_oracle_drehkreuz_ringsorter.py` (unabhängige Kette gegen die Simulation).
 
 ## Dateistruktur
@@ -140,21 +150,23 @@ Mit denselben 40 Zufalls-Seeds in allen 13 Fällen sind 13 von 13 z-Werten posit
 | `.github/workflows/tests.yml` | CI: Push, Pull Request, wöchentlicher Canary |
 | `.gitignore` | venv, Caches, Streamlit-Secrets |
 | `.streamlit/config.toml` | Streamlit-Einstellungen (keine Nutzungsstatistik) |
-| `app.py` | Streamlit-App: Kernfragen, Reiter E1 bis E5, Bestätigung, Prüfung, Nicht bestätigt |
+| `app.py` | Streamlit-App: Kernfragen, Draufsicht, Reiter E1 bis E5, Bestätigung, Prüfung, Nicht bestätigt |
 | `rsr_algorithm.py`, `rsr_takt.py`, `rsr_rng.py` | Kern: Ring-Simulator auf dem Kern-Takt, Takt, Zufallsströme (SplitMix64) |
 | `rsr_scenario.py` | Ring, Zuordnung, Zipf-Gewichte, Eingaben eines Laufs |
+| `rsr_szene.py`, `rsr_draufsicht.html` | Draufsicht: Szene (JSON) aus dem Protokoll eines Laufs; selbstgenügende Seite mit Skript, die sie abspielt |
 | `rsr_pruefer.py`, `rsr_kette.py` | Prüfer aus Zeitstempeln, exakte Markow-Kette |
 | `rsr_evaluation.py` | Kennzahlen, Verdikte und Urteile als reine Funktionen |
 | `rsr_daten.py`, `rsr_live.py` | gespeicherte Messungen für App und Tests; Live-Rechnungen |
 | `rsr_constants.py`, `rsr_presets.py`, `rsr_layout.py`, `rsr_visualization.py` | Konstanten und Regler, Permalink und Presets, fester Kopf, Plotly-Abbildungen |
 | `KERN.md`, `kern_abgleich_*.json` | Beschreibung des Kerns, Abgleichszeilen |
+| `ANIMATION.md` | Schnittstelle der Draufsicht: Format der Szene, Funktionen, was je Demo anzupassen ist |
 | `kern_zweit/` | Lücken und Vergleich der blinden Zweitumsetzung |
 | `BAU_HYPOTHESEN.md`, `BAUSTAND.md` | Hypothesen mit Bändern (vor der Messung festgeschrieben), Stand des Baus |
 | `data/` | vorgerechnete Messungen |
 | `tools/` | Messläufe (`rsr_make_*.py`), Eingangsprüfung, Abgleich |
 | `requirements.txt`, `requirements-dev.txt` | Laufzeit-Bibliotheken; Laufzeit plus pytest |
 | `modul_frisch.py` | lädt geänderte Hilfsmodule nach einem Update neu (nur Standardbibliothek) |
-| `tests/` | 281 Tests: Kern, Prüfer, Handbeispiel, Kette, Eingangsprüfung, Vorrechnung, Orakel, Claims, Presets, Layout, Oberfläche, Neuladen der Hilfsmodule |
+| `tests/` | 321 Tests: Kern, Prüfer, Handbeispiel, Kette, Eingangsprüfung, Vorrechnung, Orakel, Claims, Presets, Layout, Oberfläche, Szene und Draufsicht, Neuladen der Hilfsmodule |
 
 ## Lokal ausführen
 
@@ -172,6 +184,8 @@ streamlit run app.py
 pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
+
+Die Skriptprüfung der Draufsicht braucht Node und überspringt sich ohne.
 
 Gebaut mit Streamlit, Plotly, NumPy und SimPy.
 

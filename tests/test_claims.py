@@ -184,7 +184,7 @@ STRUKTUR = {
     "0": "Abweichungen, Funde, Hysterese", "2": "q, Wiederholungen", "3": "Zählgrenze 3, q, Länge des kleinsten Falls", "4": "q, Stellen, Mindestabstand", "5": "Rutschenzahl pro Schritt, Schwelle 5 Pp, Spalte",
     "6": "Ring der Länge 6", "12": "Rutschen, r", "13": "Fälle", "16": "r", "24": "r", "30": "L", "32": "r", "36": "Ziele", "48": "r", "60": "L, Konfigurationen", "120": "L, Zustände, Reihen",
     "240": "L", "960": "L", "10": "Ring L = 10, Reihen, Obergrenze der Laufzeit im Test", "100": "Prozent der Kapazität", "150": "Läufe des Prüfers", "200": "Zufalls-Seeds je Fall",
-    "300": "Konfigurationen", "220": "Konfigurationen", "35": "Handwerte", "47": "Prüfungen des eingefrorenen Handbeispiels", "11": "Prüfarten", 
+    "300": "Konfigurationen, Ticks des Ausschnitts der Draufsicht (SZENE_DAUER, geprüft in test_szene.py)", "220": "Konfigurationen", "35": "Handwerte", "47": "Prüfungen des eingefrorenen Handbeispiels", "11": "Prüfarten", 
     "30000": "Lauflänge", "6000": "Einschwingzeit", "0,5": "Last, Zipf-Schiefe, Anteil", "1,3": "Last", "1,10": "Last", "1,30": "Last",
     "0,3": "Band der Eingangsprüfung (EINGANG_BAND_REL)", "0,25": "Erwartung der Laufzeit eines Laufs (BAU_HYPOTHESEN K11)", "0,8": "Last der Negativkontrolle",
     "43": "Zustände der Kette für L = 3", "92": "Zustände (92 359)", "359": "Zustände (92 359)",
@@ -252,7 +252,8 @@ def test_digitaler_zwilling_nur_als_verneinung_und_keine_neuheitsaussage():
         for m in re.finditer(r"digitale[rn]? Zwilling", t):
             assert t[max(0, m.start() - 5):m.start()] == "kein ", name
         assert not re.search(r"\b(erstmals|erstmalig|neuartig|als erste[rs]?|noch nie|einzigartig|bahnbrechend)\b", t, flags=re.I), name
-    assert README.count("kein digitaler Zwilling") >= 1 and APP.count("kein digitaler Zwilling") >= 2
+    hinweis = "nicht an eine reale Anlage angebunden"
+    assert README.count(hinweis) >= 1 and APP.count(hinweis) >= 2
 
 
 def test_ueberlaufrutsche_und_rundenobergrenze_stehen_als_nicht_gebaut_ohne_link_und_ohne_stueckname():

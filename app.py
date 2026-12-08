@@ -17,6 +17,7 @@ import rsr_constants as C
 import rsr_daten as D
 import rsr_evaluation as ev
 import rsr_live as LV
+import rsr_szene as SZ
 from rsr_evaluation import de
 from rsr_layout import dunkles_design, kopf_css
 from rsr_presets import (
@@ -43,6 +44,12 @@ st.set_page_config(page_title="Wann verliert ein Ringsorter Durchsatz? – Sebas
 @st.cache_data(show_spinner=False)
 def _einzellauf(L, q, s, r, art, rho, seed):
     return LV.lauf_offen(L, q, s, r, art, rho, seed, zaehle=True, pruefen=True)
+
+
+@st.cache_data(show_spinner=False)
+def _szene(L, q, s, r, art, rho, seed):
+    """Szene der Draufsicht: ein Lauf bis zum Ende des Ausschnitts (Bruchteil einer Sekunde), die Szene bildet nur sein Protokoll ab."""
+    return SZ.szene_live(L, q, s, r, art, rho, seed)
 
 
 @st.cache_data(show_spinner=False)
@@ -114,15 +121,15 @@ st.markdown(
     """
 Ein **Ringsorter** fährt Pakete auf einem umlaufenden Ring an **Rutschen** vorbei; ist die Rutsche des Pakets voll, fährt es eine Runde weiter (**Verpasser**). Kommen mehr Pakete,
 als der Ring abfertigen kann, stellt sich die Frage: **Kippt** der Ring (der Durchsatz fällt, Pakete kreisen immer länger), oder **sättigt** er auf einem Plateau? Die Demo misst das in einem
-**ausgedachten Modell** (keine Branchendaten, kein digitaler Zwilling) und zeigt, wovon das Plateau abhängt: von der Rutschenkapazität, der Ringgröße und der Räumzeit, und warum es unter 100 % der
+**ausgedachten Modell** (keine Branchendaten, Parameter selbst gesetzt, nicht an eine reale Anlage angebunden) und zeigt, wovon das Plateau abhängt: von der Rutschenkapazität, der Ringgröße und der Räumzeit, und warum es unter 100 % der
 Nennkapazität bleibt.
 
-Weiter unten: die **Kernfragen** mit gemessenen Verdikten, fünf **Reiter** (E1, E2, E3, E4, E5) mit Live-Rechnung, die **Bestätigung auf anderen Zufalls-Seeds**, die **Abschaltprüfung**,
+Weiter unten: die **Kernfragen** mit gemessenen Verdikten, die **Draufsicht** eines Laufs zum Abspielen, fünf **Reiter** (E1, E2, E3, E4, E5) mit Live-Rechnung, die **Bestätigung auf anderen Zufalls-Seeds**, die **Abschaltprüfung**,
 was **nicht bestätigt** ist, und der Expander **📐 Mathematische Formulierung**.
 """
 )
 st.warning(
-    "**Ausgedachtes Modell, keine Branchendaten, kein digitaler Zwilling.** Alle Zahlen sind Ergebnisse dieses Modells bei den genannten Einstellungen (12 Rutschen, 36 Ziele, 4 Eingabestellen); "
+    "**Ausgedachtes Modell, keine Branchendaten, Parameter selbst gesetzt, nicht an eine reale Anlage angebunden.** Alle Zahlen sind Ergebnisse dieses Modells bei den genannten Einstellungen (12 Rutschen, 36 Ziele, 4 Eingabestellen); "
     "sie sagen nichts über reale Anlagen. Ein Plateau steht immer mit Ringplätzen L, mittlerer Räumzeit r und Räumzeitart. Quellenstufen: das Modell und seine Zahlen sind eigene Messungen "
     "(Stufe: gemessen); die Schranke „Ring voll“ ist eine Näherung (unabhängige Durchfahrten, nur geometrische Räumzeit); die exakte Kette ist gerechnet und gegen die Simulation geprüft; "
     "Aussagen über reale Ringsorter stützen sich auf keine Quelle."
@@ -172,6 +179,18 @@ st.caption("Vorgerechnet mit `tools/rsr_make_*.py` (Zufalls-Seeds 12400 bis 1243
 for titel, art_k, text in D.kernfragen():
     st.markdown("**%s**" % titel)
     getattr(st, art_k)(text)
+
+# ---------------------------------------------------------------- Draufsicht
+ziele_text_kurz = "Zipf-Ziele s = 0,5" if s == 0.5 else "gleichverteilte Ziele"
+st.markdown("## 🗺️ Draufsicht")
+st.caption(
+    "Gezeigt wird ein Lauf mit den Reglern der Seitenleiste (%s, %s, Last ρ = %s) und dem ersten Zufalls-Seed des Rasters (%d): die Ticks %d bis %d, also der Beginn des Messfensters. "
+    "Die Draufsicht rechnet nichts, sie spielt das Protokoll des Laufs ab; Zähler gelten nur für diesen Ausschnitt. Die Farbe eines Pakets ist seine Zielrutsche, ein Paket mit rotem Rand ist an einer vollen Rutsche "
+    "vorbeigefahren (Verpasser). Der Lauf ist derselbe wie der Einzellauf in E1, nur kürzer." % (ev.voraussetzung(L, r, art), ziele_text_kurz, de(rho, 2), C.LIVE_SEEDS[0], SZ.SZENE_AB, SZ.SZENE_AB + SZ.SZENE_DAUER - 1)
+)
+with st.spinner("Rechne den Lauf für die Draufsicht ..."):
+    szene = _szene(L, q, s, r, art, rho, C.LIVE_SEEDS[0])
+st.iframe(SZ.seite([("%s, q = %d, Last %s, Zufalls-Seed %d" % (ev.voraussetzung(L, r, art), q, de(rho, 2), C.LIVE_SEEDS[0]), szene)], dunkles_design()), height="content")
 
 st.markdown("---")
 
