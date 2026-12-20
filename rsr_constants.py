@@ -72,7 +72,7 @@ PRESET_HELP = {
     "Kleiner Ring (L = 30)": "Halber Ring: bei q = 2 und 4 liegt das Plateau niedriger, bei q = 1 kaum.",
     "Langsamer Räumer (r = 48)": "Doppelt so lange Räumzeit: die Nennkapazität C/r halbiert sich, das Plateau in Prozent steigt trotzdem.",
     "Konstante Räumzeit (q = 4)": "Räumzeit konstant 24 Ticks statt geometrisch verteilt mit Mittel 24, Rutschenkapazität 4: bei q = 2 und 4 liegt das Plateau höher als bei geometrischer Räumzeit, bei q = 1 niedriger.",
-    "Schiefe Ziele (Zipf s = 0,5)": "Ziele nach Zipf mit s = 0,5 und q = 4: die heißeste Rutsche arbeitet bei L = 30 bis 120 (r = 24 Ticks, geometrisch) mit 102 bis 106 % ihrer Kapazität (nicht der Nennkapazität); warum sie über 100 % kommt, ist nicht geklärt.",
+    "Schiefe Ziele (Zipf s = 0,5)": "Ziele nach Zipf mit s = 0,5 und q = 4: bei L = 30 bis 120 (r = 24 Ticks, geometrisch) bekommt die heißeste Rutsche rechnerisch 102 bis 106 % ihrer Kapazität zugeteilt (aus dem Plateau mit dem Anteil 12,57 % umgerechnet, nicht in Nennkapazität); gemessen läuft sie (q = 2 und 4) mit 99,7 bis 101,4 % Auslastung, ihr Anteil an den Räumungen ist kleiner als 12,57 %, warum, ist nicht geklärt.",
     "Kleiner Fall von Hand": "Der Ring der Länge 6 mit zwei Rutschen (E5): Rutschenkapazität 2 und Anteil 0,7 / 0,3 in der exakten Kette.",
 }
 

@@ -252,7 +252,7 @@ with tab1:
 # ---- E2
 with tab2:
     st.subheader("🔬 E2: Hängt das Plateau an der Ringgröße?")
-    st.markdown("**Frage:** Hilft ein größerer Ring (mehr Platz zum Kreisen) beim Plateau, oder ist er kein Puffer? Gleichverteilte Ziele, geometrische Räumzeit, vorgerechnet für r = 12, 24 und 48 Ticks.")
+    st.markdown("**Frage:** Hilft ein größerer Ring (mehr Platz zum Kreisen) beim Plateau, oder ist er (wie bei q = 1) kein Puffer? Gleichverteilte Ziele, geometrische Räumzeit, vorgerechnet für r = 12, 24 und 48 Ticks.")
     r_gezeigt = r if r in (12, 24, 48) else 24
     if r_gezeigt != r:
         st.caption("Für r = %d ist die Ringgröße nicht vorgerechnet; gezeigt wird r = 24 Ticks." % r)
@@ -275,7 +275,7 @@ with tab2:
 
     live_block("ring", "Ringgrößen live rechnen", args2, _plateau_je_l, zeichne2, sekunden(4 * 5 * n_seeds))
     st.info(
-        "**Falle:** „Ein kleinerer Ring ist besser“ und „der Ring ist kein Puffer“ klingen plausibel und sind in diesem Modell nicht eingetreten (siehe Verdikte oben). **Grenzen:** Nur 12 Rutschen und 4 Stellen; "
+        "**Falle:** „Ein kleinerer Ring ist besser“ und „der Ring ist kein Puffer“ klingen plausibel; die erste trat im Modell nicht ein, die zweite nicht bei q = 2 und 4 (bei q = 1 gilt sie; siehe Verdikte oben). **Grenzen:** Nur 12 Rutschen und 4 Stellen; "
         "bei q = 1 hängt das Plateau bei r = 24 Ticks kaum an L, bei r = 48 Ticks um etwa 5 Pp; r = 12 ist durch die Eingabe auf höchstens ein Paket je Tick begrenzt."
     )
 
@@ -320,7 +320,7 @@ with tab4:
     st.plotly_chart(build_warten(D.lade("warten")["auswertung"]["einstellungen"]), width="stretch", key="e4_warten")
     zeige(ev.verdikt_warten(D.warten_anteile()))
     wa = D.warten_anteile()
-    st.caption("Knapp: der kleinste Anteil bei L ≥ 120 ist %s (L = 120, q = 4), %s über der Schwelle 0,90. Belegte Rutschen-Ticks gleichen X · r/C auf %s (größte Abweichung), die Ringbelegung liegt bei %s bis %s (Plätze je Ringplatz)." % (
+    st.caption("Knapp: der kleinste Anteil bei L ≥ 120 ist %s (L = 120, q = 4), %s über der Schwelle 0,90. Belegte Rutschen-Ticks gleichen im Mittel über die Zufalls-Seeds X · r/C auf %s (größte Abweichung des Mittels), die Ringbelegung liegt bei %s bis %s (Plätze je Ringplatz)." % (
         de(min(v for k, v in wa.items() if k[0] >= 120), 3), de(min(v for k, v in wa.items() if k[0] >= 120) - C.WARTEN_SCHWELLE, 3), de(D.lade("warten")["auswertung"]["groesste_abweichung_belegt_x"], 4),
         de(D.lade("warten")["auswertung"]["kleinste_ringbelegung"], 3), de(D.lade("warten")["auswertung"]["groesste_ringbelegung"], 3)))
     st.markdown("**Live mit Ihren Einstellungen** (Last %s, %s, Rutschen-Ticks):" % (de(rho, 2), voraus))
@@ -337,7 +337,7 @@ with tab4:
     live_block("warten", "Warten live zählen", args4, _warten, zeichne4, sekunden(n_seeds))
     st.info(
         "**Falle:** „Warten auf die Vorbeifahrt“ ist eine Lesart: die Zähler trennen nicht zwischen „gerade vorbeigefahren“ und „kommt gleich“. **Grenzen:** Gemessen ist nur die Last 1,3 bei r = 24 Ticks, geometrisch; "
-        "im kleinen Ring (L = 30) liegt der Anteil deutlich niedriger, dort fehlt zusätzlich der Vorrat."
+        "im kleinen Ring (L = 30) liegt der Anteil deutlich niedriger; dass dort zusätzlich der Vorrat fehlt, ist eine Deutung und nicht gemessen."
     )
 
 # ---- E5

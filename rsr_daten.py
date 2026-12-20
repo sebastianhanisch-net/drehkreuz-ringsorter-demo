@@ -209,7 +209,7 @@ def bestaetigung() -> list:
     # A3b
     e1 = {q: ev.erwartungen_ringgroesse({L: ps[q][L][0] for L in (30, 60, 120)}) for q in (1, 2, 4)}
     nicht = all(not e1[q]["kein_puffer"] for q in (2, 4)) and not e1[1]["kleiner_besser"]
-    rows.append(("A3b", "„Der Ring ist kein Puffer“ und „ein kleiner Ring ist besser“ treten nicht ein (r = 24 Ticks, geometrisch)",
+    rows.append(("A3b", "„Der Ring ist kein Puffer“ tritt bei q = 2 und 4 nicht ein (bei q = 1 gilt es), „ein kleiner Ring ist besser“ tritt bei q = 1 nicht ein (r = 24 Ticks, geometrisch)",
                  f"P(120) − P(60) = {_vz(e1[1]['diff_120_60'], 2)} / {_vz(e1[2]['diff_120_60'], 2)} / {_vz(e1[4]['diff_120_60'], 2)} Pp für q = 1 / 2 / 4 (L = 60, r = 24 Ticks, geometrisch); "
                  f"P(30) − P(60) bei q = 1: {_vz(e1[1]['diff_30_60'], 2)} Pp", "bestätigt" if nicht else "verschoben"))
     # A4
@@ -226,9 +226,9 @@ def bestaetigung() -> list:
     eig = [zipf[(q, L)]["heisseste_auslastung_pct"] for q in (2, 4) for L in (30, 60, 120)]
     sh = [v for (L, q), v in heisseste_anteil_raeumungen().items() if q in (2, 4) and L in (30, 60, 120)]
     M_HEISS = zipf[(2, 30)]["max_anteil"]
-    rows.append(("A5", "Zipf-Ziele s = 0,5, Regel G: das Plateau, umgerechnet auf die heißeste Rutsche (Plateau × Anteil ihrer Pakete × 12), liegt bei q = 2 und 4 bei 97 bis 106 % ihrer Kapazität, und sie ist zu mindestens 0,97 der Zeit belegt (L = 30 / 60 / 120, r = 24 Ticks, geometrisch)",
-                 f"q = 2: {_pp(werte[2])}, q = 4: {_pp(werte[4])} % der Kapazität der heißesten Rutsche; belegt {de(min(belegt), 3)} bis {de(max(belegt), 3)}; "
-                 f"{de(min(d))} bis {de(max(d))} Pp über der Vormessung, Höchstwert {de(max(alle))} gegen die Bandgrenze {de(BAND_A5[1], 0)}; eigene Auslastung der heißesten Rutsche (Räumungen × r) {de(min(eig))} bis {de(max(eig))} %, bei einem Anteil an allen Räumungen von {de(100 * min(sh), 2)} bis {de(100 * max(sh), 2)} % statt {de(100 * M_HEISS, 2)} %; warum, ist nicht untersucht", ua))
+    rows.append(("A5", "Zipf-Ziele s = 0,5, Regel G: das Plateau, umgerechnet auf die heißeste Rutsche (Plateau × Anteil ihrer Pakete × 12), liegt bei q = 2 und 4 rechnerisch bei 97 bis 106 % ihrer Kapazität, und sie ist zu mindestens 0,97 der Zeit belegt (L = 30 / 60 / 120, r = 24 Ticks, geometrisch)",
+                 f"q = 2: {_pp(werte[2])}, q = 4: {_pp(werte[4])} % der Kapazität der heißesten Rutsche (rechnerisch zugeteilt, nicht gemessen); belegt {de(min(belegt), 3)} bis {de(max(belegt), 3)}; "
+                 f"{de(min(d))} bis {de(max(d))} Pp über der Vormessung, Höchstwert {de(max(alle))} gegen die Bandgrenze {de(BAND_A5[1], 0)}; gemessene eigene Auslastung der heißesten Rutsche (Räumungen × r) {de(min(eig))} bis {de(max(eig))} %, bei einem Anteil an allen Räumungen von {de(100 * min(sh), 2)} bis {de(100 * max(sh), 2)} % statt {de(100 * M_HEISS, 2)} %; warum, ist nicht untersucht", ua))
     # A6, A6b, A7
     wa = warten_anteile()
     gross = {k: v for k, v in wa.items() if k[0] >= 120}
@@ -239,7 +239,7 @@ def bestaetigung() -> list:
                  f"L = 120 und 240: {de(min(gross.values()), 3)} bis {de(max(gross.values()), 3)} (der kleinste Wert liegt bei L = 120, q = 4, {de(min(gross.values()) - C.WARTEN_SCHWELLE, 3)} über 0,90); "
                  f"L = 30: q = 2 {de(wa[(30, 2)], 3)}, q = 4 {de(wa[(30, 4)], 3)}", ("knapp bestätigt" if kn else "bestätigt") if ok6 else "verschoben"))
     wd = lade("warten")["auswertung"]["groesste_abweichung_belegt_x"]
-    rows.append(("A6b", "Belegte Rutschen-Ticks als Zeitanteil sind gleich X · r/C (Last 1,3, r = 24 Ticks, geometrisch)", f"größte Abweichung {de(wd, 4)} (Grenze {de(OBERGRENZE_A6B, 2)})",
+    rows.append(("A6b", "Belegte Rutschen-Ticks als Zeitanteil sind im Mittel über die Zufalls-Seeds gleich X · r/C (Last 1,3, r = 24 Ticks, geometrisch)", f"größte Abweichung des Mittels {de(wd, 4)} (Grenze {de(OBERGRENZE_A6B, 2)})",
                  "bestätigt" if wd <= OBERGRENZE_A6B else "verschoben"))
     rows.append(("A6c", "„Warten auf die Vorbeifahrt“ als Erklärung des freien Anteils", "nicht gemessen: die Zähler unterscheiden nicht zwischen „gerade vorbeigefahren“ und „kommt gleich“", "Lesart"))
     rb = [e["ringbelegung"] for e in lade("warten")["auswertung"]["einstellungen"]]
@@ -250,7 +250,7 @@ def bestaetigung() -> list:
     b = next(e for e in lade("raeumer")["auswertung"]["teil_b"] if e["q"] == 1 and e["r"] == 48)
     un = ev.urteil_im_band(b["diff_240_minus_30_pp"], *BAND_N1F)
     rows.append(("N1-f", "Bei q = 1 hängt das Plateau bei r = 48 Ticks um 4,0 bis 6,5 Pp an L (L = 30 gegen 240, geometrisch, acht Zufalls-Seeds)",
-                 f"P(240) − P(30) = {_vz(b['diff_240_minus_30_pp'], 2)} ± {de(b['se'], 2)} Pp; die Schwelle 5 wird knapp überschritten", "knapp bestätigt" if un == "bestätigt" and abs(b["diff_240_minus_30_pp"] - 5) < 0.5 else un))
+                 f"P(240) − P(30) = {_vz(b['diff_240_minus_30_pp'], 2)} ± {de(b['se'], 2)} Pp; die Schwelle 5 wird erreicht, die Überschreitung ist innerhalb des Standardfehlers nicht abgesichert", "knapp bestätigt" if un == "bestätigt" and abs(b["diff_240_minus_30_pp"] - 5) < 0.5 else un))
     # Plan-Verdikte
     gr = grosse_ringe()
     rows.append(("E2-L960", f"Erwartung vor dem Bau: Plateau bei q = 4, L = 960 (r = 24 Ticks, geometrisch) sättigt bei {de(PLAN_L960)} %",

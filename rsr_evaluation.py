@@ -200,7 +200,9 @@ def verdikt_ringgroesse(p: dict, q: int, r: float, art: str) -> tuple:
             f"({raeum_text(r, art)}).")
     teile = []
     if not e["kein_puffer"]:
-        teile.append(f"Erwartung „der Ring ist kein Puffer“ nicht eingetreten: P(120) − P(60) = {de(e['diff_120_60'], 2)} Pp")
+        teile.append(f"Erwartung „der Ring ist kein Puffer“ nicht eingetreten: P(120) − P(60) = {de(e['diff_120_60'], 2)} Pp (der größere Ring wirkt hier als kleiner Puffer)")
+    else:
+        teile.append(f"Der größere Ring wirkt bei q = {q} nicht als Puffer: P(120) − P(60) = {de(e['diff_120_60'], 2)} Pp")
     if not e["kleiner_besser"]:
         teile.append(f"Erwartung „ein kleiner Ring ist besser“ nicht eingetreten: P(30) − P(60) = {de(e['diff_30_60'], 2)} Pp")
     if teile:
@@ -223,7 +225,7 @@ def verdikt_raeumzeit(plateau_je_r: dict, absolut_je_r: dict, q: int, L: int, ar
 
 def verdikt_warten(anteile: dict, ring_belegung_min: float = None) -> tuple:
     """E4: Anteil „freie Rutsche, während ein Paket für sie im Ring ist“ an den freien Rutschen-Ticks. anteile: {(L, q): Anteil}. Ab L = 120 zählt der Satz bei einem
-    Anteil von mindestens 0,90; Einstellungen darunter werden einzeln genannt (kleiner Ring: dort fehlt der Vorrat). „Warten auf die Vorbeifahrt“ ist eine Lesart."""
+    Anteil von mindestens 0,90; Einstellungen darunter werden einzeln genannt (kleiner Ring: dort fehlt der Vorrat, eine Deutung). „Warten auf die Vorbeifahrt“ ist eine Lesart."""
     gross = {k: v for k, v in anteile.items() if k[0] >= 120}
     unter = {k: v for k, v in anteile.items() if v < C.WARTEN_SCHWELLE}
     if gross and all(v >= C.WARTEN_SCHWELLE for v in gross.values()):
@@ -234,7 +236,7 @@ def verdikt_warten(anteile: dict, ring_belegung_min: float = None) -> tuple:
         satz = "Auch bei großem Ring (L ≥ 120) liegt der Anteil „freie Rutsche mit Paket im Ring“ nicht überall bei mindestens 0,90."
     kleine = {k: v for k, v in unter.items() if k[0] < 120}
     if kleine:
-        satz += " Nicht so im kleinen Ring: " + ", ".join(f"L = {k[0]}, q = {k[1]}: {de(v, 2)}" for k, v in sorted(kleine.items())) + " (dort fehlt zusätzlich der Vorrat)."
+        satz += " Nicht so im kleinen Ring: " + ", ".join(f"L = {k[0]}, q = {k[1]}: {de(v, 2)}" for k, v in sorted(kleine.items())) + " (eine Deutung, nicht gemessen: dort fehlt zusätzlich der Vorrat)."
     satz += " Dass die Pakete gerade vorbeigefahren sind, ist eine Lesart, kein Messwert."
     return "info", satz
 
