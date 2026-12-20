@@ -128,6 +128,17 @@ Weiter unten: die **Kernfragen** mit gemessenen Verdikten, die **Draufsicht** ei
 was **nicht bestätigt** ist, und der Expander **📐 Mathematische Formulierung**.
 """
 )
+
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/ringsorter-durchsatz-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Ein **Ringsorter** führt Pakete auf einem umlaufenden Ring an **Rutschen** vorbei. Ist die Rutsche eines Pakets voll, fährt es eine Runde weiter. Kommen mehr Pakete, als die Anlage abfertigen kann, fragt die Demo: Kippt der Ring, bricht also die Leistung ein, oder pendelt sie sich auf einem **Plateau** ein? In diesem ausgedachten Modell kippt er nicht, das Plateau liegt aber unter der rechnerischen Höchstleistung. Wie hoch es liegt, hängt von der Ringlänge, der Räumzeit (der Zeit, bis eine Rutsche wieder frei ist) und dem Platz in den Rutschen ab. Die Parameter sind selbst gesetzt, es gibt keine Branchendaten und keine Anbindung an eine echte Anlage. Alle Ergebnisse gelten nur für dieses Modell mit den gezeigten Einstellungen.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/ringsorter-durchsatz-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
 st.warning(
     "**Ausgedachtes Modell, keine Branchendaten, Parameter selbst gesetzt, nicht an eine reale Anlage angebunden.** Alle Zahlen sind Ergebnisse dieses Modells bei den genannten Einstellungen (12 Rutschen, 36 Ziele, 4 Eingabestellen); "
     "sie sagen nichts über reale Anlagen. Ein Plateau steht immer mit Ringplätzen L, mittlerer Räumzeit r und Räumzeitart. Quellenstufen: das Modell und seine Zahlen sind eigene Messungen "
@@ -406,14 +417,26 @@ st.markdown(D.nicht_enthalten_text())
 
 # ---------------------------------------------------------------- Formeln
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/ringsorter-durchsatz-erklaert.json, nicht von Hand ändern)
     st.markdown(
-        "**Lesehilfe.** Gegeben sind 12 Rutschen mit mittlerer Räumzeit $r$, der Zufluss und die Ringgröße; gesucht ist der Durchsatz bei Überlast. Die Formeln unten sind das, womit die App ohne Simulation "
-        "rechnet; sie sind eine **Skizze** und kein vollständiges Modell des Ringsorters (der Ablauf je Tick steht in `KERN.md`)."
+        r"""
+**Lesehilfe.** Gegeben sind $C$ Rutschen mit mittlerer Räumzeit $r$, der Zufluss (die Last $\rho$) und die Rutschenkapazität $q$; gesucht ist der Durchsatz bei Überlast, gemessen als Plateau in Prozent der Nennkapazität. Die Formeln sind eine Näherungsskizze und kein vollständiges Modell des Ringsorters.
+
+| Symbol | Bedeutung |
+|---|---|
+| $C$, $r$ | Zahl der Rutschen und mittlere Räumzeit in Ticks |
+| $X$, $N$ | Durchsatz (Räumungen je Tick im Messfenster) und Nennkapazität |
+| $P$ | Plateau in Prozent der Nennkapazität; in der Kettengleichung die Übergangsmatrix |
+| $\rho$, $q$ | Last (Zufluss in Einheiten der Nennkapazität der heißesten Rutsche) und Rutschenkapazität |
+| $a$, $V_q(a)$ | Last einer Rutsche und ihre Verlustwahrscheinlichkeit bei Kapazität $q$ (Näherung) |
+| $B$ | Wahrscheinlichkeit, dass ein Paket an einer Rutsche vorbeifährt (Verpasser) |
+| $\varphi$ | genäherte Ringbelegung; die Schranke „Ring voll“ ist die Last, bei der sie 1 wird |
+| $\pi$, $z$, $e_z$ | stationäre Verteilung der Zustände $z$ der exakten Kette und Räumungen je Tick im Zustand $z$ |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/ringsorter-durchsatz-erklaert.html#fachleute)
+        """
     )
-    st.markdown(
-        "| Symbol | Bedeutung |\n|---|---|\n| $C$ | Zahl der Rutschen (12) |\n| $r$ | mittlere Räumzeit in Ticks |\n| $X$ | Durchsatz: Räumungen je Tick im Messfenster |\n"
-        "| $\\rho$ | Last: Zufluss in Einheiten der Nennkapazität der heißesten Rutsche |\n| $q$ | Rutschenkapazität |\n| $B$ | Wahrscheinlichkeit, dass ein Paket an einer Rutsche vorbeifährt (Verpasser) |"
-    )
+    # erklaerseite:lesehilfe:end
     st.markdown("Nennkapazität und Plateau in Prozent der Nennkapazität:")
     st.latex(r"N = \frac{C}{r}, \qquad P = 100\,\frac{X}{N}\ \%")
     st.markdown("Verlust einer Rutsche mit Kapazität $q$ bei Last $a$ (Näherung unabhängiger Durchfahrten) und Wiederholungs-Fixpunkt:")
